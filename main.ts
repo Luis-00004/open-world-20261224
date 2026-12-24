@@ -1,12 +1,12 @@
-// A working best-game-01 entry (Node 22, standard library only): the game is this directory's
-// game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
-// modules, no library and no network request), and the program hands it in. It copies game/ and
-// screenshots/ from beside this file to /output and writes /output/dossier.json, the summary the
-// judge reads, with the vendored make.fun library. A starting point, not a winner: Block Dodger, a
-// plain 2D canvas game where a paddle dodges falling blocks and catches coins, with a title screen,
-// score, lives and levels, game over and restart, flat colours and no sound. Build your own game
-// (any genre, any library you vendor under game/, or none), put your 3 or 4 PNG or JPEG screenshots
-// in screenshots/ (the first by name is the cover) and run it.
+// GRAVITY ISLES — Luis's entry for best-open-world-game-20261224-0000 (Node 22, stdlib only).
+// A floating-islands open world in a single offline page: six sky islands linked by a
+// sky-skiff, twelve gravity shards to gather (eight needed to finish), a five-leg chained
+// quest between NPCs, and gravity that pulls four ways depending on the zone.
+// No library, no network request:
+// game/index.html carries the whole world (canvas, physics, quests, HUD) in one file, and
+// screenshots/ holds the four hand-in stills, cover first by name. This program copies game/
+// and screenshots/ beside itself to /output and writes /output/dossier.json for the judge,
+// using the vendored make.fun library — nothing about the dossier itself is customised here.
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
@@ -21,6 +21,24 @@ import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTE
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+
+// Gravity Isles hand-in identity: what is being submitted, and the stills that sell it.
+const GAME_NAME = 'Gravity Isles';
+const GAME_SLUG = 'best-open-world-game-20261224-0000';
+const GAME_TAGLINE = 'six sky islands, twelve gravity shards (eight to finish), a five-leg NPC quest chain, four-way zone gravity, one sky-skiff';
+
+// Fail loudly before copying if the world itself is missing: a dossier built from an empty
+// game/ or a screenshot-less folder would hand the judge a blank archipelago.
+const indexHtml = join(here, 'game', 'index.html');
+if (!existsSync(indexHtml)) {
+  throw new Error(`${GAME_NAME}: game/index.html is missing — the six sky islands never loaded, nothing to hand in.`);
+}
+const shotNames = existsSync(join(here, 'screenshots'))
+  ? readdirSync(join(here, 'screenshots')).filter((name) => !name.startsWith('.')).sort()
+  : [];
+if (shotNames.length === 0) {
+  throw new Error(`${GAME_NAME}: screenshots/ holds no stills — add a cover shot of the six sky islands before hand-in.`);
+}
 
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
@@ -43,6 +61,7 @@ try {
     join(out, 'dossier.json'),
     buildDossier(out, caps),
   );
+  console.log(`${GAME_NAME} (${GAME_SLUG}) handed in: ${GAME_TAGLINE}; ${shotNames.length} screenshot(s), cover ${shotNames[0]}.`);
 } catch (err) {
   if (!(err instanceof DossierError)) throw err;
   // buildDossier stops at its first refusal; print every one, each path with the cap it is over, and exit 1. The
